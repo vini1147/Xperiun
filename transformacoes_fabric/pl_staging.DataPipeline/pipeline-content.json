@@ -38,7 +38,7 @@
             },
             "annotations": []
           },
-          "firstRowOnly": true
+          "firstRowOnly": false
         },
         "policy": {
           "timeout": "0.00:10:00",
@@ -52,91 +52,105 @@
         "dependsOn": []
       },
       {
-        "type": "Copy",
+        "type": "ForEach",
         "typeProperties": {
-          "source": {
-            "type": "SqlServerSource",
-            "sqlReaderQuery": {
-              "value": "@activity('Orquestrador').output.firstRow.SourceQuery",
-              "type": "Expression"
-            },
-            "partitionOption": "None",
-            "queryTimeout": "02:00:00",
-            "datasetSettings": {
-              "type": "SqlServerTable",
-              "typeProperties": {
-                "database": {
-                  "value": "@activity('Orquestrador').output.firstRow.SourceDatabase",
-                  "type": "Expression"
-                }
-              },
-              "schema": [],
-              "externalReferences": {
-                "connection": "04b97a09-e9f9-4ccf-b0b7-6fc831147c76"
-              },
-              "annotations": []
-            }
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
           },
-          "sink": {
-            "type": "ParquetSink",
-            "formatSettings": {
-              "type": "ParquetWriteSettings",
-              "enableVertiParquet": false
-            },
-            "storeSettings": {
-              "type": "LakehouseWriteSettings"
-            },
-            "datasetSettings": {
-              "type": "Parquet",
+          "activities": [
+            {
+              "type": "Copy",
               "typeProperties": {
-                "location": {
-                  "type": "LakehouseLocation",
-                  "folderPath": {
-                    "value": "@activity('Orquestrador').output.firstRow.TargetFolder",
+                "source": {
+                  "type": "SqlServerSource",
+                  "sqlReaderQuery": {
+                    "value": "@item().SourceQuery",
                     "type": "Expression"
                   },
-                  "fileName": {
-                    "value": "@concat(\r\n    activity('Orquestrador').output.firstRow.TargetFile,\r\n    activity('Orquestrador').output.firstRow.TargetFormat\r\n)",
-                    "type": "Expression"
+                  "partitionOption": "None",
+                  "queryTimeout": "02:00:00",
+                  "datasetSettings": {
+                    "type": "SqlServerTable",
+                    "typeProperties": {
+                      "database": {
+                        "value": "@item().SourceDatabase",
+                        "type": "Expression"
+                      }
+                    },
+                    "schema": [],
+                    "externalReferences": {
+                      "connection": "04b97a09-e9f9-4ccf-b0b7-6fc831147c76"
+                    },
+                    "annotations": []
                   }
                 },
-                "compressionCodec": "snappy"
-              },
-              "schema": [],
-              "linkedService": {
-                "name": "lh_bronze",
-                "properties": {
-                  "type": "Lakehouse",
-                  "typeProperties": {
-                    "artifactId": "6e259e89-249c-aeb4-453f-2e097383cec4",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
-                    "rootFolder": "Files"
+                "sink": {
+                  "type": "ParquetSink",
+                  "formatSettings": {
+                    "type": "ParquetWriteSettings",
+                    "enableVertiParquet": false
                   },
-                  "annotations": []
-                }
+                  "storeSettings": {
+                    "type": "LakehouseWriteSettings"
+                  },
+                  "datasetSettings": {
+                    "type": "Parquet",
+                    "typeProperties": {
+                      "location": {
+                        "type": "LakehouseLocation",
+                        "folderPath": {
+                          "value": "@item().TargetFolder",
+                          "type": "Expression"
+                        },
+                        "fileName": {
+                          "value": "@concat(\r\n    item().TargetFile,\r\n    item().TargetFormat\r\n)",
+                          "type": "Expression"
+                        }
+                      },
+                      "compressionCodec": "snappy"
+                    },
+                    "schema": [],
+                    "linkedService": {
+                      "name": "lh_bronze",
+                      "properties": {
+                        "type": "Lakehouse",
+                        "typeProperties": {
+                          "artifactId": "6e259e89-249c-aeb4-453f-2e097383cec4",
+                          "workspaceId": "00000000-0000-0000-0000-000000000000",
+                          "rootFolder": "Files"
+                        },
+                        "annotations": []
+                      }
+                    },
+                    "annotations": []
+                  }
+                },
+                "translator": {
+                  "type": "TabularTranslator",
+                  "typeConversion": true,
+                  "typeConversionSettings": {
+                    "allowDataTruncation": true,
+                    "treatBooleanAsNumber": false
+                  }
+                },
+                "enableStaging": false
               },
-              "annotations": []
+              "policy": {
+                "timeout": "0.00:10:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "SQL para LH",
+              "description": "Copiar as tabelas do SQL Server para o Lakehouse como arquivos",
+              "dependsOn": []
             }
-          },
-          "translator": {
-            "type": "TabularTranslator",
-            "typeConversion": true,
-            "typeConversionSettings": {
-              "allowDataTruncation": true,
-              "treatBooleanAsNumber": false
-            }
-          },
-          "enableStaging": false
+          ]
         },
-        "policy": {
-          "timeout": "0.00:10:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureInput": false,
-          "secureOutput": false
-        },
-        "name": "SQL para LH",
-        "description": "Copiar as tabelas do SQL Server para o Lakehouse como arquivos",
+        "name": "Iterador",
+        "description": "Iterar as tabelas do SQL Server para direcionar ao Copy Data",
         "dependsOn": [
           {
             "activity": "Orquestrador",
