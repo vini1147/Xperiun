@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Notebook",
+    "displayName": "nb_bronze",
+    "description": "Copia arquivos parquet para tabelas delta na camada Bronze"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "21d463a0-836c-bd3b-486d-451d9f438d0d"
+  }
+}
