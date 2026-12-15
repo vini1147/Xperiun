@@ -1,0 +1,332 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Lookup",
+        "typeProperties": {
+          "source": {
+            "type": "ExcelSource",
+            "storeSettings": {
+              "type": "LakehouseReadSettings",
+              "recursive": false,
+              "enablePartitionDiscovery": false
+            }
+          },
+          "datasetSettings": {
+            "type": "Excel",
+            "typeProperties": {
+              "location": {
+                "type": "LakehouseLocation",
+                "folderPath": "Metadata",
+                "fileName": "Orquestrador.xlsx"
+              },
+              "sheetName": "Silver",
+              "firstRowAsHeader": true
+            },
+            "schema": [],
+            "linkedService": {
+              "name": "lh_bronze",
+              "properties": {
+                "type": "Lakehouse",
+                "typeProperties": {
+                  "artifactId": "6e259e89-249c-aeb4-453f-2e097383cec4",
+                  "workspaceId": "00000000-0000-0000-0000-000000000000",
+                  "rootFolder": "Files"
+                },
+                "annotations": []
+              }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Orquestrador",
+        "description": "Ler planilha Excel com metadados de orquestração do pipeline referentes a camada Silver",
+        "dependsOn": []
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(   \n    equals(item().TargetTable, 'Customers' ),\n    equals(item().Flag, '1' )\n)",
+            "type": "Expression"
+          }
+        },
+        "name": "Filtro Clientes",
+        "description": "Filtrar as informações referente a tabela Clientes para o respectivo Notebook.",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "3096f387-251d-9b9e-43ce-319cd9821302",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "source_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['SourceStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "source_tables": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['SourceTables']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['TargetStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_table": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['TargetTable']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_mode": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['TargetMode']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_key": {
+              "value": {
+                "value": "@first(activity('Filtro Clientes').output.value)['TargetKey']",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "SilverSession"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Nb Clientes",
+        "description": "Executa o notebook de Clientes na camada Silver",
+        "dependsOn": [
+          {
+            "activity": "Filtro Clientes",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(   \n    equals(item().TargetTable, 'Products' ),\n    equals(item().Flag, '1' )\n)",
+            "type": "Expression"
+          }
+        },
+        "name": "Filtro Produtos",
+        "description": "Filtrar as informações referente a tabela Produtos para o respectivo Notebook.",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Filter",
+        "typeProperties": {
+          "items": {
+            "value": "@activity('Orquestrador').output.value",
+            "type": "Expression"
+          },
+          "condition": {
+            "value": "@and(   \n    equals(item().TargetTable, 'Sales' ),\n    equals(item().Flag, '1' )\n)",
+            "type": "Expression"
+          }
+        },
+        "name": "Filtro Vendas",
+        "description": "Filtrar as informações referente a tabela Vendas para o respectivo Notebook.",
+        "dependsOn": [
+          {
+            "activity": "Orquestrador",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "c4227897-fe36-a3fb-4352-4a88e9597865",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "source_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['SourceStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "source_tables": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['SourceTables']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['TargetStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_table": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['TargetTable']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_mode": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['TargetMode']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_key": {
+              "value": {
+                "value": "@first(activity('Filtro Produtos').output.value)['TargetKey']",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "SilverSession"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Nb Produtos",
+        "description": "Executa o notebook de Produtos na camada Silver",
+        "dependsOn": [
+          {
+            "activity": "Filtro Produtos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "c212703e-2743-bdc3-4502-7acf5e4ae4ee",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "source_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['SourceStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "source_tables": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['SourceTables']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_storage": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['TargetStorage']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_table": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['TargetTable']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_mode": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['TargetMode']",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "target_key": {
+              "value": {
+                "value": "@first(activity('Filtro Vendas').output.value)['TargetKey']",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          },
+          "sessionTag": "SilverSession"
+        },
+        "policy": {
+          "timeout": "0.00:10:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Nb Vendas",
+        "description": "Executa o notebook de Vendas na camada Silver",
+        "dependsOn": [
+          {
+            "activity": "Filtro Vendas",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
